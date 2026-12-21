@@ -1,227 +1,260 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KnapsackX Adventure 🧳✨</title>
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-    <!-- Sound effects -->
-<audio id="clickSound" src="https://assets.mixkit.co/active_storage/sfx/2571/2571.wav"></audio>
-<audio id="winSound" src="https://assets.mixkit.co/active_storage/sfx/2019/2019.wav"></audio>
-    <style>
-        body { font-family: 'Segoe UI', sans-serif; margin:0; padding:20px; background: linear-gradient(135deg, #e0f7fa, #fffde7); color:#2c3e50; }
-        .container { max-width:1000px; margin:0 auto; background:white; padding:30px; border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,0.12); }
-        h1 { text-align:center; color:#e67e22; margin-bottom:10px; }
-        .subtitle { text-align:center; font-size:1.2em; color:#7f8c8d; margin-bottom:30px; }
-        .controls { display:flex; flex-wrap:wrap; gap:20px; justify-content:center; margin-bottom:30px; }
-        .input-group { display:flex; flex-direction:column; align-items:center; }
-        label { font-weight:bold; margin-bottom:8px; color:#34495e; }
-        input[type="number"], input[type="range"] { padding:10px; width:140px; border:2px solid #bdc3c7; border-radius:8px; font-size:1em; }
-        input[type="range"] { width:200px; }
-        .btn { background:#27ae60; color:white; border:none; padding:14px 32px; font-size:1.2em; border-radius:50px; cursor:pointer; transition:all 0.2s; box-shadow:0 4px 12px rgba(39,174,96,0.3); }
-        .btn:hover { background:#219653; transform:translateY(-2px); box-shadow:0 8px 20px rgba(39,174,96,0.4); }
-        .btn-random { background:#f39c12; }
-        .btn-random:hover { background:#e67e22; }
-        #status { text-align:center; font-size:1.4em; margin:20px 0; min-height:40px; color:#8e44ad; font-weight:bold; }
-        #results { display:none; margin-top:30px; }
-        .card { background:#f9f9f9; border-radius:12px; padding:20px; margin:15px 0; border-left:6px solid; }
-        .greedy-card   { border-color:#f1c40f; }
-        .dp-card       { border-color:#27ae60; }
-        .bb-card       { border-color:#9b59b6; }
-        .card h3 { margin-top:0; color:#2c3e50; }
-        .emoji { font-size:1.8em; margin-right:10px; }
-        .optimal-tag { background:#27ae60; color:white; padding:4px 12px; border-radius:20px; font-size:0.9em; margin-left:10px; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KnapsackX Adventure — Greedy vs DP vs Branch &amp; Bound</title>
+<meta name="description" content="Interactive 0/1 knapsack demo comparing greedy, dynamic programming and branch & bound. Single self-contained file, no external assets.">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; margin: 0; padding: 20px;
+         background: linear-gradient(135deg, #e0f7fa, #fffde7); color: #2c3e50; }
+  .container { max-width: 1000px; margin: 0 auto; background: #fff; padding: 30px;
+               border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.12); }
+  h1 { text-align: center; color: #e67e22; margin: 0 0 10px; }
+  .subtitle { text-align: center; font-size: 1.15em; color: #607d8b; margin: 0 0 8px; }
+  .note { text-align: center; color: #607d8b; max-width: 720px; margin: 0 auto 26px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; margin-bottom: 24px; }
+  .input-group { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  label { font-weight: bold; color: #34495e; }
+  input[type="number"] { padding: 10px; width: 140px; border: 2px solid #bdc3c7;
+                         border-radius: 8px; font-size: 1em; }
+  input[type="range"] { width: 220px; }
+  .buttons { text-align: center; }
+  .btn { background: #27ae60; color: #fff; border: none; padding: 14px 30px; font-size: 1.1em;
+         border-radius: 50px; cursor: pointer; margin: 4px; box-shadow: 0 4px 12px rgba(39,174,96,.3); }
+  .btn:hover { background: #219653; }
+  .btn:focus-visible, input:focus-visible { outline: 3px solid #8e44ad; outline-offset: 2px; }
+  .btn-random { background: #f39c12; } .btn-random:hover { background: #e67e22; }
+  .btn-classic { background: #8e44ad; } .btn-classic:hover { background: #7d3c98; }
+  #status { text-align: center; font-size: 1.3em; margin: 20px 0; min-height: 36px;
+            color: #8e44ad; font-weight: bold; }
+  #items { text-align: center; color: #455a64; word-break: break-word; }
+  #results { display: none; margin-top: 24px; }
+  .card { background: #f9f9f9; border-radius: 12px; padding: 18px 20px; margin: 14px 0;
+          border-left: 6px solid; }
+  .greedy-card { border-color: #f1c40f; }
+  .dp-card { border-color: #27ae60; }
+  .bb-card { border-color: #9b59b6; }
+  .card h2 { margin: 0 0 8px; font-size: 1.2em; }
+  .card p { margin: 4px 0; }
+  .optimal-tag { background: #27ae60; color: #fff; padding: 3px 12px; border-radius: 20px;
+                 font-size: .8em; margin-left: 8px; vertical-align: middle; }
+  footer { text-align: center; color: #90a4ae; margin-top: 28px; font-size: .95em; }
+</style>
 </head>
 <body>
+<main class="container">
+  <h1>🧳 KnapsackX Adventure</h1>
+  <p class="subtitle">Pack the best loot — who will win the race?</p>
+  <p class="note">This is the <strong>0/1 knapsack</strong>: every item is taken whole or left
+     behind. Greedy is fast but can miss the best combination; dynamic programming and
+     branch &amp; bound always find the optimum.</p>
 
-<div class="container">
-    <h1>🧳 KnapsackX Adventure</h1>
-    <p class="subtitle">Pack the best loot – who will win the race?</p>
-
-    <div class="controls">
-        <div class="input-group">
-            <label>Number of Items 🧰</label>
-            <input type="number" id="numItems" min="3" max="30" value="10">
-        </div>
-        <div class="input-group">
-            <label>Backpack Capacity (kg) 🎒</label>
-            <input type="range" id="capacity" min="50" max="800" value="200" step="10">
-            <span id="capValue">200 kg</span>
-        </div>
+  <div class="controls">
+    <div class="input-group">
+      <label for="numItems">Number of items (3–30)</label>
+      <input type="number" id="numItems" min="3" max="30" value="10">
     </div>
-
-    <div style="text-align:center;">
-        <button class="btn" onclick="startPacking()">Pack Now! 🚀</button>
-        <button class="btn btn-random" onclick="generateRandomItems()">Random Loot 🎲</button>
+    <div class="input-group">
+      <label for="capacity">Backpack capacity</label>
+      <input type="range" id="capacity" min="10" max="800" value="200" step="10">
+      <span id="capValue">200 kg</span>
     </div>
+  </div>
 
-    <div id="status">Ready to pack... 🕒</div>
+  <div class="buttons">
+    <button type="button" class="btn" id="packBtn">Pack now! 🚀</button>
+    <button type="button" class="btn btn-random" id="randomBtn">Random loot 🎲</button>
+    <button type="button" class="btn btn-classic" id="classicBtn">Classic example</button>
+  </div>
 
-    <div id="results">
-        <div class="card greedy-card">
-            <h3><span class="emoji">⚡</span> Greedy Picker (fast but cheeky)</h3>
-            <p id="greedy-result">Waiting...</p>
-        </div>
-        <div class="card dp-card">
-            <h3><span class="emoji">🧠</span> Dynamic Programming (the smart one) <span class="optimal-tag">Optimal!</span></h3>
-            <p id="dp-result">Waiting...</p>
-        </div>
-        <div class="card bb-card">
-            <h3><span class="emoji">🌳</span> Branch & Bound (strategic master)</h3>
-            <p id="bb-result">Waiting...</p>
-        </div>
+  <p id="status" role="status" aria-live="polite">Ready to pack…</p>
+  <p id="items"></p>
+
+  <section id="results" aria-label="Results">
+    <div class="card greedy-card">
+      <h2>⚡ Greedy (0/1) — fast, whole items only</h2>
+      <div id="greedy-result">Waiting…</div>
     </div>
-</div>
+    <div class="card dp-card">
+      <h2>🧠 Dynamic programming <span class="optimal-tag">Optimal</span></h2>
+      <div id="dp-result">Waiting…</div>
+    </div>
+    <div class="card bb-card">
+      <h2>🌳 Branch &amp; bound <span class="optimal-tag">Optimal</span></h2>
+      <div id="bb-result">Waiting…</div>
+    </div>
+  </section>
+
+  <footer>Single self-contained file — no external scripts, sounds or trackers.
+          Python companion: <code>knapsack.py</code> in the same repository.</footer>
+</main>
 
 <script>
-    document.getElementById('capacity').addEventListener('input', function() {
-        document.getElementById('capValue').textContent = this.value + ' kg';
-    });
+"use strict";
 
-    function generateRandomItems() {
-        const n = Math.max(3, Math.min(30, parseInt(document.getElementById('numItems').value) || 10));
-        let items = [];
-        for (let i = 0; i < n; i++) {
-            const v = Math.floor(Math.random() * 191) + 10;
-            const w = Math.floor(Math.random() * 76) + 5;
-            items.push({value: v, weight: w});
-        }
-        window.currentItems = items;
-        document.getElementById('status').textContent = `✨ ${n} treasures ready! Click Pack Now!`;
-        document.getElementById('results').style.display = 'none';
+// ---------- solvers (0/1 knapsack; items are {value, weight}) ----------
+
+function solveGreedy(items, capacity) {
+  const ordered = [...items].sort((a, b) => b.value / b.weight - a.value / a.weight);
+  let weight = 0, value = 0;
+  const picked = [];
+  for (const item of ordered) {
+    if (weight + item.weight <= capacity) {
+      weight += item.weight; value += item.value; picked.push(item);
     }
-
-    function startPacking() {
-        document.getElementById('clickSound').play().catch(() => {});
-        let items = window.currentItems || [];
-        if (items.length === 0) {
-            items = [{value:60,weight:10},{value:100,weight:20},{value:120,weight:30}];
-            document.getElementById('status').textContent = "Classic items loaded... 🗝️";
-        }
-        const capacity = parseInt(document.getElementById('capacity').value) || 200;
-
-        document.getElementById('results').style.display = 'block';
-        document.getElementById('status').textContent = "Algorithms are racing! 🏁";
-
-        setTimeout(() => runAllAlgorithms(items, capacity), 800);
-    }
-
-    function runAllAlgorithms(items, capacity) {
-        const startAll = performance.now();
-
-        // Greedy
-        const tG = performance.now();
-        let gSorted = [...items].sort((a,b) => (b.value/b.weight) - (a.value/a.weight));
-        let gw=0, gv=0, gSel=[];
-        for (let it of gSorted) {
-            if (gw + it.weight <= capacity) {
-                gw += it.weight; gv += it.value; gSel.push(it);
-            }
-        }
-        const greedyTime = performance.now() - tG;
-
-        // DP
-        const tDP = performance.now();
-        let n = items.length;
-        let dp = Array(n+1).fill().map(()=>Array(capacity+1).fill(0));
-        for (let i=1; i<=n; i++) {
-            let v=items[i-1].value, w=items[i-1].weight;
-            for (let ww=0; ww<=capacity; ww++) {
-                dp[i][ww] = dp[i-1][ww];
-                if (w <= ww) dp[i][ww] = Math.max(dp[i][ww], dp[i-1][ww-w] + v);
-            }
-        }
-        let dpVal = dp[n][capacity];
-        let dpSel = [];
-        let ww = capacity;
-        for (let i=n; i>0; i--) {
-            if (dp[i][ww] !== dp[i-1][ww]) {
-                dpSel.push(items[i-1]); ww -= items[i-1].weight;
-            }
-        }
-        dpSel.reverse();
-        const dpTime = performance.now() - tDP;
-
-        // Branch & Bound
-        const tBB = performance.now();
-        let sortedBB = items.map((it,idx) => ({...it, idx}));
-        sortedBB.sort((a,b) => (b.value/b.weight) - (a.value/a.weight));
-
-        let bestValue = 0;
-        let bestSelIndices = [];
-
-        function gBound(rem, startIdx) {
-            let b=0, c=rem;
-            for (let i=startIdx; i<sortedBB.length; i++) {
-                let {value:v, weight:w} = sortedBB[i];
-                if (w <= c) { b+=v; c-=w; }
-                else { b += v * (c / w); break; }
-            }
-      
-            return b;
-        }
-
-        function bbRec(idx, curV, curW, sel) {
-            if (idx === sortedBB.length) {
-                if (curV > bestValue) { bestValue = curV; bestSelIndices = [...sel]; }
-                return;
-            }
-            bbRec(idx+1, curV, curW, sel);
-            let {value:v, weight:w, idx:orig} = sortedBB[idx];
-            if (curW + w <= capacity) {
-                let optimistic = curV + v + gBound(capacity - curW - w, idx+1);
-                if (optimistic > bestValue) {
-                    sel.push(orig);
-                    bbRec(idx+1, curV+v, curW+w, sel);
-                    sel.pop();
-                }
-            }
-        }
-
-        bbRec(0, 0, 0, []);
-        let bbSel = bestSelIndices.map(i => items[i]);
-        const bbTime = performance.now() - tBB;
-
-        const totalTime = performance.now() - startAll;
-
-        // Winner logic
-        const maxVal = Math.max(gv, dpVal, bestValue);
-        const gBest = gv === maxVal;
-        const dBest = dpVal === maxVal;
-        const bBest = bestValue === maxVal;
-
-        // Results
-        document.getElementById('greedy-result').innerHTML = 
-            `Value: <strong>${gv}</strong>${gBest ? " 👑 Winner!" : ""}<br>` +
-            `Time: ${greedyTime.toFixed(4)} ms<br>` +
-            `Items: ${gSel.map(it=>`(${it.value}/${it.weight})`).join(' ')}<br>` +
-            (gv < dpVal ? "Missed some gold! 😏" : "Tied or better! ⚡");
-
-        document.getElementById('dp-result').innerHTML = 
-            `Value: <strong>${dpVal}</strong>${dBest ? " 👑 Winner!" : ""}<br>` +
-            `Time: ${dpTime.toFixed(4)} ms<br>` +
-            `Items: ${dpSel.map(it=>`(${it.value}/${it.weight})`).join(' ')}<br>` +
-            "Optimal! 🏆✨";
-
-        document.getElementById('bb-result').innerHTML = 
-            `Value: <strong>${bestValue}</strong>${bBest ? " 👑 Winner!" : ""}<br>` +
-            `Time: ${bbTime.toFixed(4)} ms<br>` +
-            `Items: ${bbSel.map(it=>`(${it.value}/${it.weight})`).join(' ')}<br>` +
-            (bestValue === dpVal ? "Optimal & smart! 🌟" : "Strategic but not perfect 🤔");
-
-        document.getElementById('status').innerHTML = `Done in ${totalTime.toFixed(2)} ms! 🎒`;
-        if (maxVal > 500 || (gBest && dBest && bBest)) {
-    document.getElementById('winSound').play().catch(() => {});
-    confetti({particleCount: 200, spread: 100, origin: {y: 0.6}});
+  }
+  return { value, weight, picked };
 }
 
-        if (maxVal > 300 || gBest && dBest) {
-            confetti({particleCount:120, spread:80, origin:{y:0.6}});
-        }
+function solveDP(items, capacity) {
+  const n = items.length;
+  const dp = Array.from({ length: n + 1 }, () => new Array(capacity + 1).fill(0));
+  for (let i = 1; i <= n; i++) {
+    const { value: v, weight: w } = items[i - 1];
+    for (let cap = 0; cap <= capacity; cap++) {
+      dp[i][cap] = dp[i - 1][cap];
+      if (w <= cap) dp[i][cap] = Math.max(dp[i][cap], dp[i - 1][cap - w] + v);
     }
+  }
+  const picked = [];
+  let cap = capacity;
+  for (let i = n; i > 0; i--) {
+    if (dp[i][cap] !== dp[i - 1][cap]) {
+      picked.push(items[i - 1]);
+      cap -= items[i - 1].weight;
+    }
+  }
+  picked.reverse();
+  return { value: dp[n][capacity],
+           weight: picked.reduce((sum, it) => sum + it.weight, 0), picked };
+}
 
-    window.onload = generateRandomItems;
+function solveBranchAndBound(items, capacity) {
+  const ordered = items
+    .map((item, idx) => ({ ...item, idx }))
+    .sort((a, b) => b.value / b.weight - a.value / a.weight);
+  let bestValue = 0;
+  let bestPicked = [];
+
+  // Fractional-relaxation upper bound for items[start..] within `remaining`.
+  function bound(remaining, start) {
+    let total = 0, space = remaining;
+    for (let i = start; i < ordered.length; i++) {
+      const { value: v, weight: w } = ordered[i];
+      if (w <= space) { total += v; space -= w; }
+      else { total += v * (space / w); break; }
+    }
+    return total;
+  }
+
+  function search(idx, curValue, curWeight, picked) {
+    if (curValue > bestValue) { bestValue = curValue; bestPicked = [...picked]; }
+    if (idx === ordered.length) return;
+    // Prune before branching: neither taking nor skipping the next item can
+    // beat the incumbent if even the fractional completion cannot.
+    if (curValue + bound(capacity - curWeight, idx) <= bestValue) return;
+    const item = ordered[idx];
+    if (curWeight + item.weight <= capacity) {           // take branch
+      picked.push(item.idx);
+      search(idx + 1, curValue + item.value, curWeight + item.weight, picked);
+      picked.pop();
+    }
+    search(idx + 1, curValue, curWeight, picked);       // skip branch
+  }
+
+  search(0, 0, 0, []);
+  const picked = bestPicked.map(i => items[i]);
+  return { value: bestValue,
+           weight: picked.reduce((sum, it) => sum + it.weight, 0), picked };
+}
+
+// ---------- UI ----------
+
+const $ = id => document.getElementById(id);
+let currentItems = [];
+
+function describe(items) {
+  return items.map(it => `(${it.value}/${it.weight})`).join(" ") || "none";
+}
+
+function showItems(message) {
+  $("status").textContent = message;
+  $("items").textContent = "Items (value/weight): " + describe(currentItems);
+  $("results").style.display = "none";
+}
+
+function generateRandomItems() {
+  const raw = parseInt($("numItems").value, 10);
+  const n = Number.isFinite(raw) ? Math.max(3, Math.min(30, raw)) : 10;
+  $("numItems").value = n;
+  currentItems = Array.from({ length: n }, () => ({
+    value: Math.floor(Math.random() * 191) + 10,   // 10..200
+    weight: Math.floor(Math.random() * 76) + 5     // 5..80
+  }));
+  showItems(`✨ ${n} treasures ready — click "Pack now!"`);
+}
+
+function loadClassic() {
+  // Textbook instance: optimum 220 (items 2+3), 0/1 greedy gets 160.
+  currentItems = [
+    { value: 60, weight: 10 },
+    { value: 100, weight: 20 },
+    { value: 120, weight: 30 }
+  ];
+  $("numItems").value = 3;
+  $("capacity").value = 50;
+  $("capValue").textContent = "50 kg";
+  showItems("🗝️ Classic example loaded (capacity 50) — click \"Pack now!\"");
+}
+
+function render(elementId, result, ms, optimalValue, note) {
+  const winner = result.value === optimalValue;
+  $(elementId).innerHTML =
+    `<p>Value: <strong>${result.value}</strong>${winner ? " 👑" : ""} · ` +
+    `Weight used: ${result.weight} · Time: ${ms.toFixed(3)} ms</p>` +
+    `<p>Items (value/weight): ${describe(result.picked)}</p>` +
+    `<p>${note}</p>`;
+}
+
+function startPacking() {
+  if (currentItems.length === 0) generateRandomItems();
+  const capacity = parseInt($("capacity").value, 10) || 200;
+
+  const timed = fn => {
+    const t0 = performance.now();
+    const result = fn(currentItems, capacity);
+    return { result, ms: performance.now() - t0 };
+  };
+  const greedy = timed(solveGreedy);
+  const dp = timed(solveDP);
+  const bb = timed(solveBranchAndBound);
+
+  $("results").style.display = "block";
+  render("greedy-result", greedy.result, greedy.ms, dp.result.value,
+         greedy.result.value < dp.result.value
+           ? "Missed some gold — greedy commits early and can't undo. 😏"
+           : "Tied with the optimum this time! ⚡");
+  render("dp-result", dp.result, dp.ms, dp.result.value,
+         "Guaranteed optimal. 🏆");
+  render("bb-result", bb.result, bb.ms, dp.result.value,
+         bb.result.value === dp.result.value
+           ? "Same optimum as DP, found by pruned search. 🌟"
+           : "Something is wrong — B&B should match DP. Please report it!");
+
+  $("status").textContent =
+    `Done! Best possible value: ${dp.result.value} (capacity ${capacity} kg). 🎒`;
+}
+
+$("capacity").addEventListener("input", event => {
+  $("capValue").textContent = event.target.value + " kg";
+});
+$("packBtn").addEventListener("click", startPacking);
+$("randomBtn").addEventListener("click", generateRandomItems);
+$("classicBtn").addEventListener("click", loadClassic);
+generateRandomItems();
 </script>
 </body>
 </html>

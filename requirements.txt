@@ -1,0 +1,3 @@
+# Optional: coloured terminal output for knapsack.py (plain output without it).
+# index.html has no dependencies at all.
+colorama>=0.4.6
